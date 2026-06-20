@@ -1,43 +1,29 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { getCreditosPorCliente, crearCredito } from '../../api/creditos';
 
-export const fetchCreditosPorCliente = createAsyncThunk('creditos/fetchPorCliente', async (dni, { rejectWithValue }) => {
-  try {
-    return await getCreditosPorCliente(dni);
-  } catch (err) {
-    return rejectWithValue(err.message);
-  }
-});
-
-export const addCredito = createAsyncThunk('creditos/add', async (data, { rejectWithValue }) => {
-  try {
-    return await crearCredito(data);
-  } catch (err) {
-    return rejectWithValue(err.message);
-  }
+export const fetchCreditos = createAsyncThunk('creditos/fetchAll', async () => {
+    const response = await fetch('/api/creditos', {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+    });
+    return response.json();
 });
 
 const creditosSlice = createSlice({
-  name: 'creditos',
-  initialState: {
-    lista:   [],
-    loading: false,
-    error:   null,
-  },
-  reducers: {
-    clearCreditos(state) { state.lista = []; },
-    clearError(state)    { state.error = null; },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(fetchCreditosPorCliente.pending,   (state) => { state.loading = true;  state.error = null; })
-      .addCase(fetchCreditosPorCliente.fulfilled, (state, action) => { state.loading = false; state.lista = action.payload; })
-      .addCase(fetchCreditosPorCliente.rejected,  (state, action) => { state.loading = false; state.error = action.payload; })
-      .addCase(addCredito.pending,                (state) => { state.loading = true;  state.error = null; })
-      .addCase(addCredito.fulfilled,              (state, action) => { state.loading = false; state.lista.push(action.payload); })
-      .addCase(addCredito.rejected,               (state, action) => { state.loading = false; state.error = action.payload; });
-  },
+    name: 'creditos',
+    initialState: { lista: [], loading: false, error: null },
+    reducers: {},
+    extraReducers: (builder) => {
+        builder
+            .addCase(fetchCreditos.pending, (state) => { state.loading = true; })
+            .addCase(fetchCreditos.fulfilled, (state, action) => {
+                state.loading = false;
+                state.lista = action.payload;
+            })
+            .addCase(fetchCreditos.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.error.message;
+            });
+    }
 });
 
-export const { clearCreditos, clearError } = creditosSlice.actions;
+export const selectCreditos = (state) => state.creditos.lista;
 export default creditosSlice.reducer;
